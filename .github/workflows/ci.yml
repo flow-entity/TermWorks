@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (tsc + eslint + vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # tsc && vite build
+      - run: npm run build
+
+      - run: npm run lint:ts
+
+      - run: npm run test:run
+
+  rust:
+    name: Rust (fmt + clippy + test)
+    # 本应用是 Windows 专用（ConPTY / PowerShell / cmd / wsl 前提），
+    # 在 windows runner 上验证。ubuntu 需要额外 GTK/WebKit 依赖，
+    # 且会漏掉 Windows 特有依赖的问题。
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # tauri::generate_context! 在编译期读 tauri.conf.json 的
+      # frontendDist (../dist)，clippy / test 之前必须先 build 前端。
+      - run: npm ci
+      - run: npm run build
+
+      # toolchain 与 rustfmt / clippy 组件由 rust-toolchain.toml 担保
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: cargo fmt --check
+        working-directory: src-tauri
+        run: cargo fmt --all -- --check
+
+      - name: cargo clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test

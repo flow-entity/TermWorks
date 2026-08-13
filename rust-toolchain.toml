@@ -1,0 +1,4 @@
+# 工具链锁定：CI 与本地一致，rustfmt/clippy 组件由本文件担保
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]

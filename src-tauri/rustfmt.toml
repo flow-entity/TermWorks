@@ -1,0 +1,7 @@
+# rustfmt 配置：只用 stable 选项（nightly 专属选项会被静默忽略）。
+#
+# newline_style 保持默认 "Auto"：Windows 开发机与 GitHub Actions 的
+# windows runner 以 core.autocrlf 检出，若锁 "Unix"，工作树一旦变 CRLF，
+# `cargo fmt --check` 就会误报。
+edition = "2021"
+max_width = 100
